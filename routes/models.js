@@ -183,23 +183,18 @@ router.get('/pricing', async (req, res) => {
       .select('modelName organization inputPrice outputPrice modelType openSource license')
       .lean();
     
-    console.log('Total models found with price fields:', allModels.length);
-    console.log('Sample raw model data:', JSON.stringify(allModels.slice(0, 2), null, 2));
 
     // Helper function to parse price (handle both string and number)
     const parsePrice = (price, modelName, priceType) => {
       if (typeof price === 'number') {
-        console.log(`${modelName} - ${priceType}: number ${price}`);
         return price;
       }
       if (typeof price === 'string') {
         // Trim whitespace
         let trimmed = price.trim();
-        console.log(`${modelName} - ${priceType}: string "${trimmed}"`);
         
         // Check if it's a free/self-hosted notation
         if (trimmed.toLowerCase().includes('free') || trimmed.toLowerCase().includes('self-hosted')) {
-          console.log(`${modelName} - ${priceType}: detected as free, returning 0`);
           return 0;
         }
         
@@ -211,14 +206,10 @@ router.get('/pricing', async (req, res) => {
         const match = trimmed.match(/(\d+\.?\d*)/);
         if (match) {
           const parsed = parseFloat(match[1]);
-          console.log(`${modelName} - ${priceType}: extracted "${match[1]}", parsed to ${parsed}`);
           return isNaN(parsed) ? null : parsed;
         }
-        
-        console.log(`${modelName} - ${priceType}: no number found, returning null`);
         return null;
       }
-      console.log(`${modelName} - ${priceType}: null/undefined, returning null`);
       return null;
     };
 
@@ -239,17 +230,10 @@ router.get('/pricing', async (req, res) => {
         };
       })
       .filter(model => {
-        const hasPrice = model.inputPrice !== null || model.outputPrice !== null;
-        if (!hasPrice) {
-          console.log(`Filtered out ${model.modelName}: inputPrice=${model.inputPrice}, outputPrice=${model.outputPrice}`);
-        }
-        return hasPrice;
-      });
+          const hasPrice = model.inputPrice !== null || model.outputPrice !== null;
+          return hasPrice;
+        });
 
-    console.log('\n=== FINAL RESULTS ===');
-    console.log('Total models with pricing:', pricingData.length);
-    console.log('Pricing data sample:', JSON.stringify(pricingData.slice(0, 3), null, 2));
-    console.log('Models with non-zero prices:', pricingData.filter(m => m.inputPrice > 0 || m.outputPrice > 0).length);
     
     res.json({
       success: true,
