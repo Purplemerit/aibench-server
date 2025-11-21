@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSV Upload - AI Bench Pro</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .upload-area {
+            border: 2px dashed #4B00A8;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            background: #f9f6ff;
+        }
+        input[type="file"] {
+            margin: 20px 0;
+        }
+        button {
+            background: linear-gradient(90deg, #B18BEF 0%, #4B00A8 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+        .status.success {
+            background: #d1fadf;
+            color: #027a48;
+            border: 1px solid #6ce9a6;
+        }
+        .status.error {
+            background: #fee4e2;
+            color: #d92d20;
+            border: 1px solid #fda29b;
+        }
+        .status.loading {
+            background: #e0e7ff;
+            color: #4f46e5;
+            border: 1px solid #a5b4fc;
+        }
+        .info {
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid #0ea5e9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Upload AI Models CSV</h1>
+        
+        <div class="info">
+            <strong>ℹ️ Instructions:</strong>
+            <ol style="margin: 10px 0 0 0; padding-left: 20px;">
+                <li>Select the <code>ai-bench-static-data.csv</code> file</li>
+                <li>Click "Upload CSV to Database"</li>
+                <li>Wait for the upload to complete</li>
+            </ol>
+            <p style="margin: 10px 0 0 0;">
+                <strong>Note:</strong> This will replace all existing data in the database.
+            </p>
+        </div>
+
+        <div class="upload-area">
+            <p style="font-size: 48px; margin: 0;">📁</p>
+            <p style="margin: 10px 0;">Select CSV file to upload</p>
+            <input type="file" id="csvFile" accept=".csv" />
+        </div>
+
+        <button id="uploadBtn" onclick="uploadCSV()">
+            Upload CSV to Database
+        </button>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api';
+
+        async function uploadCSV() {
+            const fileInput = document.getElementById('csvFile');
+            const statusDiv = document.getElementById('status');
+            const uploadBtn = document.getElementById('uploadBtn');
+
+            if (!fileInput.files || !fileInput.files[0]) {
+                showStatus('Please select a CSV file first', 'error');
+                return;
+            }
+
+            const file = fileInput.files[0];
+            
+            if (!file.name.endsWith('.csv')) {
+                showStatus('Please select a valid CSV file', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                uploadBtn.disabled = true;
+                showStatus('Uploading and processing CSV file...', 'loading');
+
+                const response = await fetch(`${API_URL}/upload/upload-csv`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    showStatus(
+                        `✅ Success! Uploaded ${result.count} AI models to the database.`,
+                        'success'
+                    );
+                    fileInput.value = '';
+                } else {
+                    throw new Error(result.error || result.details || 'Upload failed');
+                }
+            } catch (error) {
+                showStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                uploadBtn.disabled = false;
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        // Allow enter key to trigger upload
+        document.getElementById('csvFile').addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                document.getElementById('uploadBtn').focus();
+            }
+        });
+    </script>
+</body>
+</html>
