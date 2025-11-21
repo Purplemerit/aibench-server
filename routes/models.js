@@ -249,4 +249,38 @@ router.get('/stats/overview', async (req, res) => {
   }
 });
 
+// GET pricing data for models with pricing information
+router.get('/pricing', async (req, res) => {
+  try {
+    // Fetch models that have pricing information
+    const models = await AIModel.find({
+      $or: [
+        { inputPrice: { $exists: true, $ne: null, $ne: '' } },
+        { outputPrice: { $exists: true, $ne: null, $ne: '' } }
+      ]
+    })
+      .select('modelName organization inputPrice outputPrice modelType openSource license')
+      .sort({ inputPrice: 1 })
+      .lean();
+
+    const pricingData = models.map(model => ({
+      modelName: model.modelName,
+      organization: model.organization,
+      inputPrice: model.inputPrice || 'N/A',
+      outputPrice: model.outputPrice || 'N/A',
+      modelType: model.modelType || 'Text',
+      openSource: model.openSource === 'Yes',
+      license: model.license || 'Proprietary',
+    }));
+
+    res.json({
+      success: true,
+      data: pricingData
+    });
+  } catch (error) {
+    console.error('Error fetching pricing data:', error);
+    res.status(500).json({ error: 'Error fetching pricing data', details: error.message });
+  }
+});
+
 export default router;
